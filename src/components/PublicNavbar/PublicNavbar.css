@@ -1,0 +1,108 @@
+.public-navbar {
+  background: rgba(26, 26, 26, 0.95);
+  border-bottom: 1px solid #333;
+  padding: 15px 20px;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  backdrop-filter: blur(10px);
+}
+
+.navbar-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  text-decoration: none;
+  color: #fff;
+}
+
+.navbar-logo {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.brand-text h2 {
+  margin: 0;
+  font-size: 20px;
+  color: #ff6600;
+}
+
+.brand-text p {
+  margin: 0;
+  font-size: 12px;
+  color: #aaa;
+}
+
+.navbar-links {
+  display: flex;
+  gap: 30px;
+  align-items: center;
+}
+
+.nav-link {
+  color: #ccc;
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  padding: 8px 0;
+  position: relative;
+}
+
+.nav-link:hover {
+  color: #ff6600;
+}
+
+.nav-link.active {
+  color: #ff6600;
+}
+
+.nav-link.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #ff6600;
+}
+
+.admin-link {
+  background: rgba(255, 102, 0, 0.1);
+  padding: 8px 20px;
+  border-radius: 5px;
+  border: 1px solid #ff6600;
+}
+
+.admin-link:hover {
+  background: rgba(255, 102, 0, 0.2);
+}
+
+@media (max-width: 768px) {
+  .navbar-container {
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .navbar-links {
+    gap: 20px;
+  }
+
+  .brand-text h2 {
+    font-size: 18px;
+  }
+
+  .brand-text p {
+    font-size: 11px;
+  }
+}

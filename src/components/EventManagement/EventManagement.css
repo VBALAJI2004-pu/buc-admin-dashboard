@@ -231,6 +231,20 @@
   box-shadow: 0 5px 20px rgba(255, 102, 0, 0.2);
 }
 
+.event-card-image {
+  width: 100%;
+  margin-bottom: 15px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.event-card-image .event-image {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  display: block;
+}
+
 .event-card-header {
   display: flex;
   justify-content: space-between;

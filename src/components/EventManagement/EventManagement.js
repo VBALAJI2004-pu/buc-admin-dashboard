@@ -17,6 +17,7 @@ const EventManagement = () => {
     eventTime: '',
     location: '',
     meetingPoint: '',
+    eventImage: '',
     isActive: true
   });
 
@@ -60,6 +61,20 @@ const EventManagement = () => {
     }));
   };
 
+  const handleImageChange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setFormData(prev => ({
+        ...prev,
+        eventImage: reader.result
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     
@@ -81,6 +96,7 @@ const EventManagement = () => {
       eventTime: '',
       location: '',
       meetingPoint: '',
+      eventImage: '',
       isActive: true
     });
     setEditingEvent(null);
@@ -96,6 +112,7 @@ const EventManagement = () => {
       eventTime: event.eventTime || '',
       location: event.location || '',
       meetingPoint: event.meetingPoint || '',
+      eventImage: event.eventImage || '',
       isActive: event.isActive !== undefined ? event.isActive : true
     });
     setShowForm(true);
@@ -186,6 +203,18 @@ const EventManagement = () => {
               </div>
 
               <div className="form-group">
+                <label>Event Image / Banner</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                />
+                {formData.eventImage && (
+                  <p className="file-selected">✓ Image selected</p>
+                )}
+              </div>
+
+              <div className="form-group">
                 <label>Event Description *</label>
                 <textarea
                   name="description"
@@ -264,6 +293,15 @@ const EventManagement = () => {
           <div className="events-grid">
             {filteredEvents.map(event => (
               <div key={event.id} className="event-card">
+                    {event.eventImage && (
+                      <div className="event-card-image">
+                        <img
+                          src={event.eventImage}
+                          alt={event.title}
+                          className="event-image"
+                        />
+                      </div>
+                    )}
                 <div className="event-card-header">
                   <h3>{event.title}</h3>
                   <span className={`status-badge ${event.isActive ? 'active' : 'inactive'}`}>

@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { databaseService } from '../../services/databaseService';
 import { exportToExcel, exportToPDF } from '../../utils/exportUtils';
 import './ViewRegistrations.css';
 
 const ViewRegistrations = () => {
+  const location = useLocation();
   const [registrations, setRegistrations] = useState([]);
   const [filteredRegistrations, setFilteredRegistrations] = useState([]);
   const [selectedEvent, setSelectedEvent] = useState('current');
@@ -11,10 +13,21 @@ const ViewRegistrations = () => {
   const [viewingLicense, setViewingLicense] = useState(null);
   const [filterEventName, setFilterEventName] = useState('');
   const [filterEventDate, setFilterEventDate] = useState('');
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [exportType, setExportType] = useState(null); // 'excel' or 'pdf'
+  const [availableFields, setAvailableFields] = useState([]);
+  const [selectedFields, setSelectedFields] = useState([]);
 
   useEffect(() => {
     loadData();
   }, []);
+
+  useEffect(() => {
+    const preselected = location.state?.selectedEventId;
+    if (preselected) {
+      setSelectedEvent(preselected);
+    }
+  }, [location.state]);
 
   useEffect(() => {
     filterRegistrations();
@@ -86,23 +99,105 @@ const ViewRegistrations = () => {
     setFilteredRegistrations(filtered);
   };
 
-  const handleExportExcel = () => {
-    exportToExcel(filteredRegistrations, getEventName);
+  const getAvailableFields = () => {
+    if (filteredRegistrations.length === 0) return [];
+    
+    const excludeFields = ['id', 'eventId'];
+    const firstReg = filteredRegistrations[0];
+    const keys = Object.keys(firstReg).filter(key => !excludeFields.includes(key));
+    
+    const fields = keys.map(key => ({
+      key: key,
+      label: formatColumnName(key)
+    }));
+    
+    // Add Event Name as a special field
+    fields.push({
+      key: 'eventName',
+      label: 'Event Name'
+    });
+    
+    return fields;
   };
 
-  const handleExportPDF = () => {
-    exportToPDF(filteredRegistrations, getEventName);
+  const handleExportClick = (type) => {
+    if (filteredRegistrations.length === 0) {
+      alert('No registrations to export');
+      return;
+    }
+    
+    const fields = getAvailableFields();
+    setAvailableFields(fields);
+    // Select all fields by default
+    setSelectedFields(fields.map(f => f.key));
+    setExportType(type);
+    setShowExportModal(true);
+  };
+
+  const handleExportConfirm = () => {
+    if (selectedFields.length === 0) {
+      alert('Please select at least one field to export');
+      return;
+    }
+    
+    setShowExportModal(false);
+
+    const exportEventTitle = getCurrentEventHeading();
+    
+    if (exportType === 'excel') {
+      exportToExcel(filteredRegistrations, getEventName, selectedFields);
+    } else if (exportType === 'pdf') {
+      exportToPDF(filteredRegistrations, getEventName, selectedFields, { eventTitle: exportEventTitle });
+    }
+    
+    setExportType(null);
+    setSelectedFields([]);
+  };
+
+  const handleExportCancel = () => {
+    setShowExportModal(false);
+    setExportType(null);
+    setSelectedFields([]);
+  };
+
+  const toggleFieldSelection = (fieldKey) => {
+    setSelectedFields(prev => {
+      if (prev.includes(fieldKey)) {
+        return prev.filter(key => key !== fieldKey);
+      } else {
+        return [...prev, fieldKey];
+      }
+    });
+  };
+
+  const selectAllFields = () => {
+    setSelectedFields(availableFields.map(f => f.key));
+  };
+
+  const deselectAllFields = () => {
+    setSelectedFields([]);
   };
 
   const handleViewLicense = (registration) => {
-    // Find the license field dynamically
+    // Find the license field dynamically - check common field names
     const licenseField = Object.keys(registration).find(key => 
-      key.toLowerCase().includes('license') || key.toLowerCase().includes('proof')
+      key.toLowerCase().includes('license') && key.toLowerCase().includes('proof')
+    ) || Object.keys(registration).find(key => 
+      key.toLowerCase().includes('licenseproof')
+    ) || Object.keys(registration).find(key => 
+      key.toLowerCase().includes('proof')
+    ) || Object.keys(registration).find(key => 
+      key.toLowerCase().includes('license')
     );
+    
+    const licenseValue = licenseField ? registration[licenseField] : null;
+    const userName = registration.fullName || registration.name || registration.email || 'User';
+    
     setViewingLicense({
       ...registration,
       licenseField: licenseField,
-      licenseValue: registration[licenseField]
+      licenseValue: licenseValue,
+      userName: userName
     });
   };
 
@@ -120,6 +215,28 @@ const ViewRegistrations = () => {
   const getEventName = (eventId) => {
     const event = events.find(e => e.id === eventId);
     return event ? event.title : 'Unknown Event';
+  };
+
+  const getCurrentEventHeading = () => {
+    if (selectedEvent === 'all') {
+      return 'All Events';
+    }
+
+    if (selectedEvent === 'current') {
+      const today = new Date();
+      const activeEvents = events
+        .filter(event => {
+          if (!event.isActive) return false;
+          const eventDate = new Date(event.eventDate);
+          return eventDate >= today;
+        })
+        .sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate));
+
+      const currentEvent = activeEvents[0];
+      return currentEvent ? currentEvent.title : 'Current Active Event';
+    }
+
+    return getEventName(selectedEvent);
   };
 
   // Convert camelCase to readable format
@@ -234,6 +351,9 @@ const ViewRegistrations = () => {
           <p className="page-subtitle">
             Total: {filteredRegistrations.length} registration(s)
           </p>
+          <p className="page-subtitle event-heading">
+            Event: {getCurrentEventHeading()}
+          </p>
         </div>
         <div className="header-actions">
           <select
@@ -274,10 +394,10 @@ const ViewRegistrations = () => {
               Clear Filters
             </button>
           )}
-          <button onClick={handleExportExcel} className="export-button excel">
+          <button onClick={() => handleExportClick('excel')} className="export-button excel">
             Export Excel
           </button>
-          <button onClick={handleExportPDF} className="export-button pdf">
+          <button onClick={() => handleExportClick('pdf')} className="export-button pdf">
             Export PDF
           </button>
         </div>
@@ -326,32 +446,95 @@ const ViewRegistrations = () => {
         <div className="license-viewer-overlay" onClick={closeLicenseViewer}>
           <div className="license-viewer" onClick={(e) => e.stopPropagation()}>
             <div className="license-viewer-header">
-              <h3>License Proof - {viewingLicense.nameAsPerGovtId || viewingLicense.email || 'Viewer'}</h3>
+              <h3>License Proof - {viewingLicense.userName || viewingLicense.fullName || viewingLicense.name || viewingLicense.email || 'User'}</h3>
               <button onClick={closeLicenseViewer} className="close-button">
                 ✕
               </button>
             </div>
             <div className="license-viewer-content">
               {viewingLicense.licenseValue ? (
-                viewingLicense.licenseValue.startsWith('data:image') ||
-                viewingLicense.licenseValue.startsWith('blob:') ||
-                viewingLicense.licenseValue.startsWith('http') ? (
-                  <img
-                    src={viewingLicense.licenseValue}
-                    alt="License Proof"
-                    className="license-image"
-                  />
+                (typeof viewingLicense.licenseValue === 'string' && 
+                 (viewingLicense.licenseValue.startsWith('data:image') ||
+                  viewingLicense.licenseValue.startsWith('blob:') ||
+                  viewingLicense.licenseValue.startsWith('http'))) ? (
+                  <div className="license-image-container">
+                    <img
+                      src={viewingLicense.licenseValue}
+                      alt="License Proof"
+                      className="license-image"
+                      onError={(e) => {
+                        e.target.style.display = 'none';
+                        e.target.nextSibling.style.display = 'block';
+                      }}
+                    />
+                    <div className="license-image-error" style={{ display: 'none' }}>
+                      <p>Unable to display image. The file may be corrupted or in an unsupported format.</p>
+                      <p className="license-note">File data exists but cannot be rendered.</p>
+                    </div>
+                  </div>
                 ) : (
                   <div className="license-file-info">
-                    <p>File: {viewingLicense.licenseValue}</p>
+                    <p><strong>File Reference:</strong> {String(viewingLicense.licenseValue).substring(0, 100)}</p>
                     <p className="license-note">
-                      Note: Please check the uploaded file in your storage system.
+                      Note: This appears to be a file reference. Please check the uploaded file in your storage system.
                     </p>
                   </div>
                 )
               ) : (
-                <p>No license proof available</p>
+                <div className="no-license">
+                  <p>No license proof available for this registration.</p>
+                </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showExportModal && (
+        <div className="export-modal-overlay" onClick={handleExportCancel}>
+          <div className="export-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="export-modal-header">
+              <h3>Select Fields to Export ({exportType === 'excel' ? 'Excel' : 'PDF'})</h3>
+              <button onClick={handleExportCancel} className="close-button">
+                ✕
+              </button>
+            </div>
+            <div className="export-modal-content">
+              <div className="export-modal-actions">
+                <button onClick={selectAllFields} className="select-all-button">
+                  Select All
+                </button>
+                <button onClick={deselectAllFields} className="deselect-all-button">
+                  Deselect All
+                </button>
+                <span className="selected-count">
+                  {selectedFields.length} of {availableFields.length} fields selected
+                </span>
+              </div>
+              <div className="fields-list">
+                {availableFields.map(field => (
+                  <label key={field.key} className="field-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={selectedFields.includes(field.key)}
+                      onChange={() => toggleFieldSelection(field.key)}
+                    />
+                    <span>{field.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div className="export-modal-footer">
+              <button onClick={handleExportCancel} className="cancel-export-button">
+                Cancel
+              </button>
+              <button 
+                onClick={handleExportConfirm} 
+                className="confirm-export-button"
+                disabled={selectedFields.length === 0}
+              >
+                Export {exportType === 'excel' ? 'Excel' : 'PDF'}
+              </button>
             </div>
           </div>
         </div>

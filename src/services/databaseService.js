@@ -114,7 +114,50 @@ export const databaseService = {
 
 // Initialize database with empty tables if they don't exist
 if (!localStorage.getItem(EVENTS_KEY)) {
-  localStorage.setItem(EVENTS_KEY, JSON.stringify([]));
+  // Initialize with sample dummy events for testing
+  const today = new Date();
+  const nextWeek = new Date(today);
+  nextWeek.setDate(today.getDate() + 7);
+  const nextMonth = new Date(today);
+  nextMonth.setDate(today.getDate() + 30);
+  
+  const sampleEvents = [
+    {
+      id: '1',
+      title: 'Mountain Ride Adventure',
+      description: 'Join us for an exciting mountain biking adventure through scenic trails. Perfect for all skill levels. We\'ll explore beautiful landscapes and enjoy a day of riding together.',
+      eventDate: nextWeek.toISOString().split('T')[0],
+      eventTime: '06:00 AM',
+      location: 'Mountain View Point, Pune',
+      meetingPoint: 'BUC India Office, Koregaon Park',
+      isActive: true,
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: '2',
+      title: 'City Night Ride',
+      description: 'Experience the city like never before with our night ride event. We\'ll cruise through the city streets, enjoy the nightlife, and end with a group dinner.',
+      eventDate: nextMonth.toISOString().split('T')[0],
+      eventTime: '08:00 PM',
+      location: 'City Center, Mumbai',
+      meetingPoint: 'Marine Drive, Gateway of India',
+      isActive: true,
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: '3',
+      title: 'Weekend Highway Cruise',
+      description: 'A relaxing weekend ride on the highway. Perfect for riders who want to enjoy a long ride with beautiful scenery. Refreshments and rest stops included.',
+      eventDate: new Date(nextWeek.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      eventTime: '07:00 AM',
+      location: 'Mumbai-Pune Expressway',
+      meetingPoint: 'Toll Plaza, Mumbai End',
+      isActive: true,
+      createdAt: new Date().toISOString()
+    }
+  ];
+  
+  localStorage.setItem(EVENTS_KEY, JSON.stringify(sampleEvents));
 }
 
 if (!localStorage.getItem(REGISTRATIONS_KEY)) {

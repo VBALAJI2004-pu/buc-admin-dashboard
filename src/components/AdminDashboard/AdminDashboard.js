@@ -38,6 +38,14 @@ const AdminDashboard = () => {
           </NavLink>
         </div>
         <div className="nav-right">
+          <a 
+            href="/events" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            className="view-public-button"
+          >
+            View Public Site
+          </a>
           <button onClick={handleLogout} className="logout-button">
             Logout
           </button>

@@ -5,6 +5,8 @@ import './DashboardHome.css';
 
 const DashboardHome = () => {
   const navigate = useNavigate();
+  const [activeEvents, setActiveEvents] = useState([]);
+  const [selectedEventId, setSelectedEventId] = useState('current');
   const [activeEvent, setActiveEvent] = useState(null);
   const [registeredCount, setRegisteredCount] = useState(0);
 
@@ -17,8 +19,8 @@ const DashboardHome = () => {
     const registrations = databaseService.getRegistrations();
     const today = new Date();
     
-    // Find the most recent active event
-    const activeEvents = events
+    // Find all upcoming active events
+    const upcomingActiveEvents = events
       .filter(event => {
         if (!event.isActive) return false;
         const eventDate = new Date(event.eventDate);
@@ -26,16 +28,37 @@ const DashboardHome = () => {
       })
       .sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate));
     
-    const currentEvent = activeEvents[0] || null;
-    setActiveEvent(currentEvent);
+    setActiveEvents(upcomingActiveEvents);
+    const currentEvent = upcomingActiveEvents[0] || null;
+
+    // Default selection: current (first upcoming active event)
+    if (selectedEventId === 'current' && currentEvent) {
+      setActiveEvent(currentEvent);
+    } else if (selectedEventId !== 'current') {
+      const picked = upcomingActiveEvents.find(e => e.id === selectedEventId) || null;
+      setActiveEvent(picked);
+    } else {
+      setActiveEvent(currentEvent);
+    }
     
-    if (currentEvent) {
-      const eventRegistrations = registrations.filter(r => r.eventId === currentEvent.id);
+    const eventForCount =
+      selectedEventId === 'current'
+        ? currentEvent
+        : upcomingActiveEvents.find(e => e.id === selectedEventId) || null;
+
+    if (eventForCount) {
+      const eventRegistrations = registrations.filter(r => r.eventId === eventForCount.id);
       setRegisteredCount(eventRegistrations.length);
     } else {
       setRegisteredCount(0);
     }
   };
+
+  useEffect(() => {
+    // Recompute selected event + count when selection changes
+    loadActiveEvent();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedEventId]);
 
   const handlePostNewEvent = () => {
     navigate('/admin/events');
@@ -45,6 +68,12 @@ const DashboardHome = () => {
     navigate('/admin/registrations');
   };
 
+  const handleViewParticipantsForSelectedEvent = () => {
+    // Navigate to registrations and pre-select the event
+    const eventIdToPass = selectedEventId === 'current' ? (activeEvents[0]?.id || 'current') : selectedEventId;
+    navigate('/admin/registrations', { state: { selectedEventId: eventIdToPass } });
+  };
+
   return (
     <div className="dashboard-home">
       <h1 className="page-title">Admin Dashboard</h1>
@@ -52,6 +81,23 @@ const DashboardHome = () => {
 
       <div className="active-event-section">
         <h2 className="section-title">Active Event</h2>
+        {activeEvents.length > 0 && (
+          <div className="dashboard-event-picker">
+            <label className="dashboard-event-picker-label">Choose event:</label>
+            <select
+              className="dashboard-event-picker-select"
+              value={selectedEventId}
+              onChange={(e) => setSelectedEventId(e.target.value)}
+            >
+              <option value="current">Current (nearest upcoming)</option>
+              {activeEvents.map(e => (
+                <option key={e.id} value={e.id}>
+                  {e.title} ({e.eventDate})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         {activeEvent ? (
           <div className="active-event-card">
             <div className="event-header-info">
@@ -86,6 +132,19 @@ const DashboardHome = () => {
           <div className="count-display">
             <h3>{registeredCount}</h3>
             <p>Registered Participants</p>
+            <p className="count-subtitle">
+              {activeEvent
+                ? `For event: ${activeEvent.title}`
+                : 'No active event selected'}
+            </p>
+            <button
+              type="button"
+              className="view-participants-button"
+              onClick={handleViewParticipantsForSelectedEvent}
+              disabled={!activeEvent}
+            >
+              View Participants
+            </button>
           </div>
         </div>
       </div>
@@ -102,6 +161,10 @@ const DashboardHome = () => {
             <p>See all registered participants and export data</p>
           </div>
         </div>
+      </div>
+
+      <div className="info-note">
+        <p><strong>💡 Tip:</strong> Click "View Public Site" in the top navigation to see how your events appear to users. Events you create here will automatically appear on the public events page!</p>
       </div>
     </div>
   );
